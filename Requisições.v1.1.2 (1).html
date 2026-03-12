@@ -1,0 +1,1326 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Macaé Navegação · NavControl</title>
+  <!-- Fonts & Icons -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Libraries -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+  <style>
+    /* ========== ESTILOS GLOBAIS ========== */
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    :root {
+      --primary: #0B3B5C;       /* Azul naval */
+      --primary-light: #1E4F6E;
+      --secondary: #2E8B57;     /* Verde */
+      --accent: #F0B323;        /* Amarelo */
+      --danger: #C0392B;
+      --warning: #E67E22;
+      --info: #3498DB;
+      
+      --gray-50: #F8F9FA;
+      --gray-100: #F1F3F5;
+      --gray-200: #E9ECEF;
+      --gray-300: #DEE2E6;
+      --gray-400: #CED4DA;
+      --gray-500: #ADB5BD;
+      --gray-600: #6C757D;
+      --gray-700: #495057;
+      --gray-800: #343A40;
+      --gray-900: #212529;
+      --white: #FFFFFF;
+      
+      --shadow-sm: 0 1px 3px rgba(0,0,0,0.1);
+      --shadow-md: 0 4px 6px rgba(0,0,0,0.1);
+      --shadow-lg: 0 10px 25px rgba(0,0,0,0.1);
+      
+      --radius-sm: 4px;
+      --radius-md: 8px;
+      --radius-lg: 12px;
+      
+      --sidebar-width: 260px;
+      --sidebar-collapsed: 80px;
+      --transition: 0.3s ease;
+    }
+    
+    body.dark-mode {
+      --primary: #5DADE2;
+      --primary-light: #85C1E9;
+      --secondary: #58D68D;
+      --accent: #F7DC6F;
+      --gray-50: #1A2330;
+      --gray-100: #1F2C3A;
+      --gray-200: #2C3E50;
+      --gray-300: #3D5166;
+      --gray-400: #546E7A;
+      --gray-500: #90A4AE;
+      --gray-600: #B0BEC5;
+      --gray-700: #CFD8DC;
+      --gray-800: #ECEFF1;
+      --gray-900: #FFFFFF;
+      --white: #1F2C3A;
+      background: #141C26;
+      color: var(--gray-700);
+    }
+    
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--gray-100);
+      min-height: 100vh;
+      transition: background-color 0.3s, color 0.3s;
+    }
+    
+    /* Login Screen */
+    .login-container {
+      width: 100%;
+      max-width: 400px;
+      padding: 20px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      min-height: 100vh;
+    }
+    .login-card {
+      background: var(--white);
+      border-radius: var(--radius-lg);
+      padding: 40px 32px;
+      box-shadow: var(--shadow-lg);
+      width: 100%;
+    }
+    .login-logo {
+      font-size: 36px;
+      font-weight: 700;
+      color: var(--primary);
+      text-align: center;
+      margin-bottom: 8px;
+    }
+    .login-subtitle {
+      color: var(--gray-600);
+      font-size: 14px;
+      text-align: center;
+      margin-bottom: 32px;
+    }
+    
+    /* App Container */
+    .app-container {
+      width: 100%;
+      min-height: 100vh;
+      background: var(--gray-100);
+      display: none;
+    }
+    
+    /* Sidebar - mais funcional */
+    .sidebar {
+      width: var(--sidebar-width);
+      background: var(--white);
+      position: fixed;
+      height: 100vh;
+      box-shadow: var(--shadow-md);
+      border-right: 1px solid var(--gray-200);
+      transition: width var(--transition);
+      overflow-x: hidden;
+      overflow-y: auto;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+    }
+    .sidebar.collapsed {
+      width: var(--sidebar-collapsed);
+    }
+    .sidebar.collapsed .sidebar-logo,
+    .sidebar.collapsed .user-details,
+    .sidebar.collapsed .nav-item span,
+    .sidebar.collapsed .search-input {
+      display: none;
+    }
+    .sidebar.collapsed .nav-item {
+      justify-content: center;
+      padding: 15px 0;
+    }
+    .sidebar.collapsed .user-info {
+      justify-content: center;
+    }
+    
+    .sidebar-header {
+      padding: 20px;
+      border-bottom: 1px solid var(--gray-200);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .sidebar-logo {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--primary);
+      white-space: nowrap;
+    }
+    .toggle-sidebar {
+      background: var(--gray-100);
+      border: none;
+      width: 36px;
+      height: 36px;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--gray-600);
+      flex-shrink: 0;
+    }
+    .toggle-sidebar:hover {
+      background: var(--gray-200);
+      color: var(--primary);
+    }
+    .sidebar.collapsed .toggle-sidebar i {
+      transform: rotate(180deg);
+    }
+    
+    .search-container {
+      padding: 16px;
+      border-bottom: 1px solid var(--gray-200);
+      position: relative;
+    }
+    .search-input {
+      width: 100%;
+      padding: 10px 12px 10px 36px;
+      border: 1px solid var(--gray-300);
+      border-radius: var(--radius-md);
+      font-size: 13px;
+      background: var(--white) url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="%236c757d" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>') no-repeat 12px center;
+    }
+    .search-results {
+      position: absolute;
+      top: 70px;
+      left: 16px;
+      right: 16px;
+      background: var(--white);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-lg);
+      max-height: 300px;
+      overflow-y: auto;
+      z-index: 1000;
+      display: none;
+    }
+    .search-results.show { display: block; }
+    .search-result-item {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--gray-200);
+      cursor: pointer;
+    }
+    .search-result-item:hover {
+      background: var(--gray-100);
+    }
+    
+    .user-info {
+      padding: 16px;
+      border-bottom: 1px solid var(--gray-200);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .user-avatar {
+      width: 44px;
+      height: 44px;
+      background: var(--primary);
+      color: var(--white);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+    .user-name {
+      font-weight: 600;
+      font-size: 14px;
+      color: var(--gray-800);
+    }
+    .user-role {
+      font-size: 12px;
+      color: var(--gray-500);
+    }
+    
+    .sidebar-nav {
+      flex: 1;
+      padding: 16px 12px;
+    }
+    .nav-section {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      color: var(--gray-500);
+      padding: 16px 8px 8px;
+      letter-spacing: 0.5px;
+    }
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px;
+      border-radius: var(--radius-md);
+      color: var(--gray-700);
+      cursor: pointer;
+      margin-bottom: 4px;
+      font-size: 13px;
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+    .nav-item:hover {
+      background: var(--gray-100);
+      transform: translateX(2px);
+    }
+    .nav-item.active {
+      background: var(--primary);
+      color: var(--white);
+    }
+    .nav-item i {
+      width: 20px;
+      font-size: 18px;
+      text-align: center;
+    }
+    
+    /* Main Content */
+    .main-content {
+      margin-left: var(--sidebar-width);
+      padding: 24px 32px;
+      transition: margin-left var(--transition);
+    }
+    .main-content.expanded {
+      margin-left: var(--sidebar-collapsed);
+    }
+    
+    /* Header */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+      background: var(--white);
+      padding: 16px 24px;
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+    }
+    .header-title h2 {
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--gray-800);
+    }
+    .header-title p {
+      color: var(--gray-500);
+      font-size: 13px;
+      margin-top: 4px;
+    }
+    .header-actions {
+      display: flex;
+      gap: 8px;
+    }
+    
+    /* Buttons */
+    .btn {
+      padding: 10px 20px;
+      border-radius: var(--radius-md);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      border: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.2s;
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--white);
+    }
+    .btn-primary:hover {
+      background: var(--primary-light);
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-md);
+    }
+    .btn-outline {
+      background: transparent;
+      border: 1px solid var(--gray-300);
+      color: var(--gray-700);
+    }
+    .btn-outline:hover {
+      background: var(--gray-100);
+    }
+    .btn-success {
+      background: var(--secondary);
+      color: white;
+    }
+    .btn-sm {
+      padding: 6px 12px;
+      font-size: 12px;
+    }
+    .btn-logout {
+      background: var(--danger);
+      color: white;
+      padding: 10px 20px;
+      border-radius: var(--radius-md);
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .theme-toggle {
+      background: var(--gray-100);
+      border: none;
+      width: 40px;
+      height: 40px;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--gray-600);
+    }
+    
+    /* Cards */
+    .card {
+      background: var(--white);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 20px;
+      border: 1px solid var(--gray-200);
+    }
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+    .card-header h3 {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--gray-800);
+    }
+    
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .kpi-card {
+      background: var(--white);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: var(--shadow-sm);
+      border: 1px solid var(--gray-200);
+    }
+    .kpi-label {
+      font-size: 12px;
+      color: var(--gray-500);
+      margin-bottom: 8px;
+      text-transform: uppercase;
+    }
+    .kpi-value {
+      font-size: 28px;
+      font-weight: 600;
+      color: var(--gray-800);
+    }
+    .kpi-trend {
+      font-size: 12px;
+      color: var(--gray-500);
+      margin-top: 8px;
+    }
+    
+    /* Tables */
+    .table-container {
+      background: var(--white);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--gray-200);
+      overflow: hidden;
+    }
+    .table-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--gray-200);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--gray-50);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th {
+      text-align: left;
+      padding: 14px 20px;
+      font-weight: 600;
+      color: var(--gray-600);
+      background: var(--gray-50);
+      border-bottom: 1px solid var(--gray-200);
+    }
+    td {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--gray-200);
+    }
+    tr:hover td {
+      background: var(--gray-50);
+    }
+    .action-buttons {
+      display: flex;
+      gap: 6px;
+    }
+    .btn-icon {
+      width: 32px;
+      height: 32px;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    
+    /* Forms */
+    .form-group {
+      margin-bottom: 16px;
+    }
+    .form-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--gray-700);
+      margin-bottom: 4px;
+    }
+    .form-control {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--gray-300);
+      border-radius: var(--radius-md);
+      font-size: 13px;
+      transition: border-color 0.2s;
+    }
+    .form-control:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(11,59,92,0.1);
+    }
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    
+    /* Modal */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+      backdrop-filter: blur(4px);
+      z-index: 1000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-overlay.show {
+      display: flex;
+    }
+    .modal {
+      background: var(--white);
+      border-radius: var(--radius-lg);
+      width: 800px;
+      max-width: 90vw;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: var(--shadow-lg);
+    }
+    .modal-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--gray-200);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--primary);
+      color: white;
+      border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    }
+    .modal-close {
+      background: rgba(255,255,255,0.2);
+      border: none;
+      color: white;
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+    }
+    .modal-body {
+      padding: 20px;
+    }
+    .modal-footer {
+      padding: 16px 20px;
+      border-top: 1px solid var(--gray-200);
+      display: flex;
+      justify-content: flex-end;
+      gap: 12px;
+    }
+    
+    /* Itens table inside modal */
+    .items-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+    }
+    .items-table th {
+      background: var(--gray-200);
+      padding: 8px;
+      font-size: 12px;
+    }
+    .items-table td {
+      padding: 6px;
+      border: 1px solid var(--gray-300);
+    }
+    .items-table input, .items-table select {
+      width: 100%;
+      padding: 4px;
+      border: 1px solid var(--gray-400);
+      border-radius: 4px;
+    }
+    .btn-add-item {
+      margin: 10px 0;
+      background: var(--accent);
+      color: var(--gray-900);
+      border: none;
+      padding: 6px 12px;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      font-weight: 500;
+    }
+    
+    /* Embarcação selector */
+    .embarcacao-selector {
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      background: var(--gray-50);
+      padding: 12px 20px;
+      border-radius: 8px;
+      border: 1px solid var(--gray-300);
+    }
+    
+    /* Hash display */
+    .hash-id {
+      font-family: 'Courier New', monospace;
+      background: var(--gray-200);
+      padding: 4px 8px;
+      border-radius: 20px;
+      font-size: 12px;
+    }
+    
+    /* Footer */
+    .footer {
+      margin-top: 20px;
+      font-size: 12px;
+      color: var(--gray-500);
+      text-align: center;
+    }
+    
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      background: var(--gray-800);
+      color: white;
+      padding: 14px 24px;
+      border-radius: var(--radius-md);
+      z-index: 2000;
+      box-shadow: var(--shadow-lg);
+      animation: slideIn 0.3s ease;
+    }
+    @keyframes slideIn {
+      from { transform: translateX(100%); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+    
+    /* Logo */
+    .logo-mini {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .logo-mini svg {
+      width: 40px;
+      height: 40px;
+    }
+  </style>
+</head>
+<body>
+  <!-- Tela de Login -->
+  <div class="login-container" id="loginScreen">
+    <div class="login-card">
+      <div class="login-logo">Macaé Navegação</div>
+      <div class="login-subtitle">NavControl · Gestão de Requisições</div>
+      <div class="form-group">
+        <label class="form-label">Usuário</label>
+        <input type="text" class="form-control" id="username" value="naval">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Senha</label>
+        <input type="password" class="form-control" id="password" value="macae2026">
+      </div>
+      <button class="btn btn-primary" onclick="login()" style="width: 100%;"><i class="fas fa-sign-in-alt"></i> Entrar</button>
+    </div>
+  </div>
+
+  <!-- Aplicação Principal -->
+  <div class="app-container" id="appContainer">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="sidebar-logo">Macaé Navegação</div>
+        <button class="toggle-sidebar" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
+      </div>
+      <div class="search-container">
+        <input type="text" class="search-input" placeholder="Buscar requisições..." onkeyup="handleSearch(this.value)">
+        <div class="search-results" id="searchResults"></div>
+      </div>
+      <div class="user-info">
+        <div class="user-avatar">MN</div>
+        <div class="user-details">
+          <div class="user-name">Comandante</div>
+          <div class="user-role">Macaé Navegação</div>
+        </div>
+      </div>
+      <nav class="sidebar-nav">
+        <div class="nav-section">PRINCIPAL</div>
+        <div class="nav-item active" onclick="changeView('dashboard')"><i class="fas fa-tachometer-alt"></i> <span>Dashboard</span></div>
+        
+        <div class="nav-section">REQUISIÇÕES</div>
+        <div class="nav-item" onclick="changeView('materiais')"><i class="fas fa-oil-can"></i> <span>Materiais</span></div>
+        <div class="nav-item" onclick="changeView('servicos')"><i class="fas fa-tools"></i> <span>Serviços</span></div>
+        
+        <div class="nav-section">RELATÓRIOS</div>
+        <div class="nav-item" onclick="exportAllToExcel()"><i class="fas fa-file-excel"></i> <span>Exportar Excel</span></div>
+        <div class="nav-item" onclick="gerarPDFExemplo()"><i class="fas fa-file-pdf"></i> <span>Exemplo PDF</span></div>
+      </nav>
+    </aside>
+
+    <main class="main-content" id="mainContent">
+      <div class="header">
+        <div class="logo-mini">
+          <!-- Logo simples -->
+          <svg viewBox="0 0 100 100" width="40" height="40">
+            <circle cx="50" cy="50" r="45" fill="#0B3B5C" stroke="#F0B323" stroke-width="3"/>
+            <path d="M50 20 L50 80 M35 35 L65 35 M35 65 L65 65" stroke="#F0B323" stroke-width="4" stroke-linecap="round"/>
+            <path d="M50 20 L45 10 L55 10 Z" fill="#F0B323"/>
+            <circle cx="50" cy="50" r="8" fill="#F0B323"/>
+          </svg>
+          <div>
+            <h2 id="viewTitle">Dashboard</h2>
+            <p id="viewSubtitle">Visão geral das operações</p>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button class="theme-toggle" onclick="toggleTheme()"><i class="fas fa-moon"></i></button>
+          <button class="btn btn-primary" onclick="abrirModalNovo()"><i class="fas fa-plus"></i> Nova Requisição</button>
+          <button class="btn-logout" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Sair</button>
+        </div>
+      </div>
+      <div id="contentArea"></div>
+    </main>
+  </div>
+
+  <!-- Modal para Requisição -->
+  <div class="modal-overlay" id="reqModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="modalTitle">Nova Requisição</h3>
+        <button class="modal-close" onclick="fecharModal()"><i class="fas fa-times"></i></button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="fecharModal()">Cancelar</button>
+        <button class="btn btn-primary" onclick="salvarRequisicao()">Salvar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de Detalhes -->
+  <div class="modal-overlay" id="detalheModal">
+    <div class="modal" style="width: 900px;">
+      <div class="modal-header">
+        <h3 id="detalheTitulo">Detalhes da Requisição</h3>
+        <button class="modal-close" onclick="fecharDetalheModal()"><i class="fas fa-times"></i></button>
+      </div>
+      <div class="modal-body" id="detalheBody"></div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="gerarPDFAtual()"><i class="fas fa-file-pdf"></i> Exportar PDF</button>
+        <button class="btn btn-primary" onclick="fecharDetalheModal()">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==================== CONFIGURAÇÕES ====================
+    const embarcacoes = [
+      "RS TRAPICHE", "RS CORREGO DO OURO", "RS FRADE", "RS MACAÉ", "RS SANA",
+      "RS TRAPOLEO", "SEM LIMITES II", "SEM LIMITES III", "SEM LIMITES V",
+      "RS SEM LIMITES 2013", "RS MARIA DO CARMO", "RS AREIA BRANCA", "ESTALEIRO", "OUTRO"
+    ];
+
+    // Dados
+    let materialRequests = [];
+    let serviceRequests = [];
+    let nextId = { material: 1, service: 1 };
+    let currentView = 'dashboard';
+    let currentEditId = null;
+    let currentEditType = null;
+    let sidebarCollapsed = false;
+    let darkMode = false;
+    let loggedIn = false;
+
+    // Carregar dados salvos
+    function loadFromStorage() {
+      try {
+        const saved = localStorage.getItem('macae_navcontrol');
+        if (saved) {
+          const data = JSON.parse(saved);
+          materialRequests = data.materialRequests || [];
+          serviceRequests = data.serviceRequests || [];
+          nextId = data.nextId || { material: 1, service: 1 };
+        }
+      } catch (e) {}
+    }
+    function saveToStorage() {
+      localStorage.setItem('macae_navcontrol', JSON.stringify({
+        materialRequests, serviceRequests, nextId
+      }));
+    }
+
+    // Geração de hashes
+    function gerarHash(prefixo = 'NAV') {
+      const agora = new Date();
+      const ano = agora.getFullYear();
+      const mes = String(agora.getMonth() + 1).padStart(2, '0');
+      const dia = String(agora.getDate()).padStart(2, '0');
+      const rand = Math.floor(Math.random() * 1000000).toString(16).toUpperCase().slice(0, 8);
+      return `${prefixo}-${ano}${mes}${dia}-${rand}`;
+    }
+
+    // ==================== LOGIN/LOGOUT ====================
+    function login() {
+      loggedIn = true;
+      document.getElementById('loginScreen').style.display = 'none';
+      document.getElementById('appContainer').style.display = 'block';
+      loadFromStorage();
+      changeView('dashboard');
+      toast('Bem-vindo, Macaé Navegação');
+    }
+    function logout() {
+      loggedIn = false;
+      saveToStorage();
+      document.getElementById('loginScreen').style.display = 'flex';
+      document.getElementById('appContainer').style.display = 'none';
+    }
+
+    // ==================== UI ====================
+    function toggleTheme() {
+      darkMode = !darkMode;
+      document.body.classList.toggle('dark-mode', darkMode);
+      document.querySelector('.theme-toggle i').className = darkMode ? 'fas fa-sun' : 'fas fa-moon';
+    }
+    function toggleSidebar() {
+      sidebarCollapsed = !sidebarCollapsed;
+      document.getElementById('sidebar').classList.toggle('collapsed', sidebarCollapsed);
+      document.getElementById('mainContent').classList.toggle('expanded', sidebarCollapsed);
+    }
+
+    function changeView(view) {
+      currentView = view;
+      document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+      const active = Array.from(document.querySelectorAll('.nav-item')).find(el => el.innerText.includes(view === 'materiais' ? 'Materiais' : view === 'servicos' ? 'Serviços' : 'Dashboard'));
+      if (active) active.classList.add('active');
+
+      const titles = {
+        dashboard: { title: 'Dashboard', subtitle: 'Visão geral das operações' },
+        materiais: { title: 'Requisições de Materiais', subtitle: 'Combustíveis, lubrificantes e suprimentos' },
+        servicos: { title: 'Requisições de Serviços', subtitle: 'Manutenção e reparos' }
+      };
+      document.getElementById('viewTitle').innerText = titles[view].title;
+      document.getElementById('viewSubtitle').innerText = titles[view].subtitle;
+
+      if (view === 'dashboard') renderDashboard();
+      else if (view === 'materiais') renderLista('material');
+      else if (view === 'servicos') renderLista('service');
+    }
+
+    // ==================== DASHBOARD ====================
+    function renderDashboard() {
+      const totalMateriais = materialRequests.length;
+      const totalServicos = serviceRequests.length;
+      const pendentes = [...materialRequests, ...serviceRequests].filter(r => r.status === 'pendente').length;
+      const aprovadas = [...materialRequests, ...serviceRequests].filter(r => r.status === 'aprovado').length;
+
+      // Últimas movimentações (simuladas com dados de exemplo)
+      const movimentacoesExemplo = [
+        { data: '10/02/2026', fluido: 'Água', tipo: 'Compra', antes: 1000, mov: 2000, apos: 3000, vunit: '-', total: '-', empresa: 'Abastecimento', obs: 'Abastecimento de água' },
+        { data: '15/02/2026', fluido: 'Óleo', tipo: 'Compra', antes: 3500, mov: 5000, apos: 8500, vunit: 'R$ 5,80', total: 'R$ 29.000,00', empresa: 'Petrobras', obs: 'Programado' },
+        { data: '20/02/2026', fluido: 'Óleo', tipo: 'Compra', antes: 8500, mov: 3000, apos: 11500, vunit: 'R$ 5,85', total: 'R$ 17.550,00', empresa: 'Vibra', obs: 'Emergencial' }
+      ];
+
+      let html = `
+        <div class="kpi-grid">
+          <div class="kpi-card"><div class="kpi-label">Materiais</div><div class="kpi-value">${totalMateriais}</div><div class="kpi-trend"><i class="fas fa-oil-can"></i> requisições</div></div>
+          <div class="kpi-card"><div class="kpi-label">Serviços</div><div class="kpi-value">${totalServicos}</div><div class="kpi-trend"><i class="fas fa-tools"></i> solicitações</div></div>
+          <div class="kpi-card"><div class="kpi-label">Pendentes</div><div class="kpi-value">${pendentes}</div><div class="kpi-trend"><i class="fas fa-clock"></i> aguardando</div></div>
+          <div class="kpi-card"><div class="kpi-label">Aprovadas</div><div class="kpi-value">${aprovadas}</div><div class="kpi-trend"><i class="fas fa-check-circle"></i> concluídas</div></div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <h3>Últimas movimentações</h3>
+            <button class="btn btn-outline btn-sm" onclick="gerarPDFExemplo()"><i class="fas fa-file-pdf"></i> Ver PDF exemplo</button>
+          </div>
+          <table>
+            <thead><tr><th>Data</th><th>Fluido</th><th>Operação</th><th>Antes (L)</th><th>Mov. (L)</th><th>Após (L)</th><th>Valor Total</th><th>Empresa</th></tr></thead>
+            <tbody>
+              ${movimentacoesExemplo.map(m => `
+                <tr>
+                  <td>${m.data}</td><td>${m.fluido}</td><td>${m.tipo}</td><td>${m.antes}</td><td>${m.mov}</td><td>${m.apos}</td><td>${m.total}</td><td>${m.empresa}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+      document.getElementById('contentArea').innerHTML = html;
+    }
+
+    // ==================== LISTAS ====================
+    function renderLista(tipo) {
+      const lista = tipo === 'material' ? materialRequests : serviceRequests;
+      const isMaterial = tipo === 'material';
+      let html = `
+        <div class="table-container">
+          <div class="table-header">
+            <h3>${isMaterial ? 'Materiais' : 'Serviços'}</h3>
+            <button class="btn btn-primary btn-sm" onclick="abrirModalNovo('${tipo}')"><i class="fas fa-plus"></i> Nova</button>
+          </div>
+          <table>
+            <thead><tr><th>Hash</th><th>Embarcação</th><th>Data</th><th>Itens</th><th>Status</th><th>Ações</th></tr></thead>
+            <tbody>
+              ${lista.map(item => `
+                <tr>
+                  <td><span class="hash-id">${item.hash}</span></td>
+                  <td>${item.vessel}</td>
+                  <td>${item.date}</td>
+                  <td>${isMaterial ? (item.itens?.length || 0) : (item.servicos?.length || 0)}</td>
+                  <td>${item.status}</td>
+                  <td>
+                    <div class="action-buttons">
+                      <button class="btn btn-outline btn-sm btn-icon" onclick="verDetalhe('${tipo}', ${item.id})" title="Detalhes"><i class="fas fa-eye"></i></button>
+                      <button class="btn btn-outline btn-sm btn-icon" onclick="editarRequisicao('${tipo}', ${item.id})" title="Editar"><i class="fas fa-edit"></i></button>
+                      <button class="btn btn-outline btn-sm btn-icon" onclick="excluirRequisicao('${tipo}', ${item.id})" style="color: var(--danger);" title="Excluir"><i class="fas fa-trash"></i></button>
+                    </div>
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+      document.getElementById('contentArea').innerHTML = html;
+    }
+
+    // ==================== MODAL DE CRIAÇÃO/EDIÇÃO ====================
+    function abrirModalNovo(tipo = 'material') {
+      currentEditType = tipo;
+      currentEditId = null;
+      preencherModal(null);
+    }
+    function editarRequisicao(tipo, id) {
+      currentEditType = tipo;
+      currentEditId = id;
+      const req = (tipo === 'material' ? materialRequests : serviceRequests).find(r => r.id === id);
+      preencherModal(req);
+    }
+
+    function preencherModal(req) {
+      const isMaterial = currentEditType === 'material';
+      document.getElementById('modalTitle').innerText = req ? (isMaterial ? 'Editar Material' : 'Editar Serviço') : (isMaterial ? 'Nova Requisição de Material' : 'Nova Solicitação de Serviço');
+
+      let html = `
+        <div class="embarcacao-selector">
+          <label for="vessel">Embarcação:</label>
+          <select class="form-control" id="vessel" style="width: 300px;">
+            ${embarcacoes.map(v => `<option value="${v}" ${req && req.vessel === v ? 'selected' : ''}>${v}</option>`).join('')}
+          </select>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Data</label>
+            <input type="date" class="form-control" id="reqDate" value="${req ? req.date : new Date().toISOString().split('T')[0]}">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Status</label>
+            <select class="form-control" id="status">
+              <option value="rascunho" ${req && req.status === 'rascunho' ? 'selected' : ''}>Rascunho</option>
+              <option value="pendente" ${req && req.status === 'pendente' ? 'selected' : ''}>Pendente</option>
+              <option value="aprovado" ${req && req.status === 'aprovado' ? 'selected' : ''}>Aprovado</option>
+            </select>
+          </div>
+        </div>
+        <h4 style="margin: 20px 0 10px;">${isMaterial ? 'Itens (até 30)' : 'Serviços (até 30)'}</h4>
+        <table class="items-table" id="itensTable">
+          <thead>
+            <tr>
+              ${isMaterial ? 
+                '<th>Descrição</th><th>Quantidade</th><th>Unidade</th><th>Observações</th><th>Separado</th><th></th>' :
+                '<th>Serviço</th><th>Horas est.</th><th>Prioridade</th><th>Observações</th><th>Concluído</th><th></th>'
+              }
+            </tr>
+          </thead>
+          <tbody id="itensBody">
+          </tbody>
+        </table>
+        <button class="btn-add-item" onclick="adicionarLinhaItem()"><i class="fas fa-plus"></i> Adicionar Item</button>
+      `;
+
+      document.getElementById('modalBody').innerHTML = html;
+      const itensBody = document.getElementById('itensBody');
+
+      if (req && isMaterial && req.itens) {
+        req.itens.forEach(item => adicionarLinhaItem(item));
+      } else if (req && !isMaterial && req.servicos) {
+        req.servicos.forEach(s => adicionarLinhaItem(s));
+      } else {
+        adicionarLinhaItem();
+      }
+      document.getElementById('reqModal').classList.add('show');
+    }
+
+    function adicionarLinhaItem(dados = null) {
+      const tbody = document.getElementById('itensBody');
+      if (!tbody) return;
+      if (tbody.children.length >= 30) {
+        toast('Limite de 30 itens atingido', 'warning');
+        return;
+      }
+
+      const isMaterial = currentEditType === 'material';
+      const tr = document.createElement('tr');
+      if (isMaterial) {
+        tr.innerHTML = `
+          <td><input type="text" class="form-control" value="${dados?.descricao || ''}" placeholder="Descrição"></td>
+          <td><input type="number" class="form-control" value="${dados?.quantidade || 1}" min="0" step="1"></td>
+          <td><input type="text" class="form-control" value="${dados?.unidade || ''}" placeholder="un, kg"></td>
+          <td><input type="text" class="form-control" value="${dados?.obs || ''}" placeholder="Observações"></td>
+          <td style="text-align:center;"><input type="checkbox" ${dados?.separado ? 'checked' : ''}></td>
+          <td><button class="btn-icon btn-outline" onclick="this.closest('tr').remove()"><i class="fas fa-times"></i></button></td>
+        `;
+      } else {
+        tr.innerHTML = `
+          <td><input type="text" class="form-control" value="${dados?.descricao || ''}" placeholder="Descrição do serviço"></td>
+          <td><input type="number" class="form-control" value="${dados?.horas || 1}" min="0" step="0.5"></td>
+          <td>
+            <select class="form-control">
+              <option value="baixa" ${dados?.prioridade === 'baixa' ? 'selected' : ''}>Baixa</option>
+              <option value="media" ${dados?.prioridade === 'media' ? 'selected' : ''}>Média</option>
+              <option value="alta" ${dados?.prioridade === 'alta' ? 'selected' : ''}>Alta</option>
+            </select>
+          </td>
+          <td><input type="text" class="form-control" value="${dados?.obs || ''}" placeholder="Observações"></td>
+          <td style="text-align:center;"><input type="checkbox" ${dados?.concluido ? 'checked' : ''}></td>
+          <td><button class="btn-icon btn-outline" onclick="this.closest('tr').remove()"><i class="fas fa-times"></i></button></td>
+        `;
+      }
+      tbody.appendChild(tr);
+    }
+
+    function salvarRequisicao() {
+      const isMaterial = currentEditType === 'material';
+      const vessel = document.getElementById('vessel').value;
+      const date = document.getElementById('reqDate').value;
+      const status = document.getElementById('status').value;
+
+      const itens = [];
+      const linhas = document.querySelectorAll('#itensBody tr');
+      for (let linha of linhas) {
+        if (isMaterial) {
+          const descricao = linha.cells[0].querySelector('input')?.value.trim();
+          if (!descricao) continue;
+          const quantidade = parseFloat(linha.cells[1].querySelector('input')?.value) || 0;
+          const unidade = linha.cells[2].querySelector('input')?.value.trim() || '';
+          const obs = linha.cells[3].querySelector('input')?.value.trim() || '';
+          const separado = linha.cells[4].querySelector('input')?.checked || false;
+          itens.push({ descricao, quantidade, unidade, obs, separado });
+        } else {
+          const descricao = linha.cells[0].querySelector('input')?.value.trim();
+          if (!descricao) continue;
+          const horas = parseFloat(linha.cells[1].querySelector('input')?.value) || 0;
+          const prioridade = linha.cells[2].querySelector('select')?.value || 'media';
+          const obs = linha.cells[3].querySelector('input')?.value.trim() || '';
+          const concluido = linha.cells[4].querySelector('input')?.checked || false;
+          itens.push({ descricao, horas, prioridade, obs, concluido });
+        }
+      }
+
+      if (itens.length === 0) {
+        toast('Adicione pelo menos um item', 'warning');
+        return;
+      }
+
+      const lista = isMaterial ? materialRequests : serviceRequests;
+      const req = {
+        id: currentEditId || (isMaterial ? nextId.material++ : nextId.service++),
+        hash: currentEditId ? (lista.find(r => r.id === currentEditId)?.hash || gerarHash(isMaterial ? 'MAT' : 'SRV')) : gerarHash(isMaterial ? 'MAT' : 'SRV'),
+        vessel, date, status,
+        [isMaterial ? 'itens' : 'servicos']: itens
+      };
+
+      if (currentEditId) {
+        const index = lista.findIndex(r => r.id === currentEditId);
+        if (index !== -1) lista[index] = req;
+        toast('Requisição atualizada');
+      } else {
+        lista.push(req);
+        toast('Requisição criada');
+      }
+      saveToStorage();
+      fecharModal();
+      changeView(currentEditType === 'material' ? 'materiais' : 'servicos');
+    }
+
+    function fecharModal() {
+      document.getElementById('reqModal').classList.remove('show');
+      currentEditId = null;
+    }
+
+    function excluirRequisicao(tipo, id) {
+      if (!confirm('Confirmar exclusão?')) return;
+      if (tipo === 'material') materialRequests = materialRequests.filter(r => r.id !== id);
+      else serviceRequests = serviceRequests.filter(r => r.id !== id);
+      saveToStorage();
+      toast('Requisição excluída');
+      changeView(tipo === 'material' ? 'materiais' : 'servicos');
+    }
+
+    // ==================== DETALHES E PDF ====================
+    let currentDetailReq = null;
+    function verDetalhe(tipo, id) {
+      const req = (tipo === 'material' ? materialRequests : serviceRequests).find(r => r.id === id);
+      if (!req) return;
+      currentDetailReq = req;
+      currentDetailReq._tipo = tipo;
+      const isMaterial = tipo === 'material';
+
+      let html = `
+        <div style="margin-bottom: 20px;">
+          <p><strong>Hash:</strong> <span class="hash-id">${req.hash}</span></p>
+          <p><strong>Embarcação:</strong> ${req.vessel}</p>
+          <p><strong>Data:</strong> ${req.date}</p>
+          <p><strong>Status:</strong> ${req.status}</p>
+        </div>
+        <h4>${isMaterial ? 'Itens' : 'Serviços'}</h4>
+        <table class="items-table">
+          <thead><tr>${isMaterial ? '<th>Descrição</th><th>Quantidade</th><th>Unidade</th><th>Observações</th><th>Separado</th>' : '<th>Serviço</th><th>Horas</th><th>Prioridade</th><th>Observações</th><th>Concluído</th>'}</tr></thead>
+          <tbody>
+            ${(isMaterial ? req.itens : req.servicos).map(item => `
+              <tr>${isMaterial ? `
+                <td>${item.descricao}</td><td>${item.quantidade}</td><td>${item.unidade}</td><td>${item.obs}</td><td>${item.separado ? '✅' : '☐'}</td>
+              ` : `
+                <td>${item.descricao}</td><td>${item.horas}</td><td>${item.prioridade}</td><td>${item.obs}</td><td>${item.concluido ? '✅' : '☐'}</td>
+              `}</tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+      document.getElementById('detalheBody').innerHTML = html;
+      document.getElementById('detalheModal').classList.add('show');
+    }
+
+    function fecharDetalheModal() {
+      document.getElementById('detalheModal').classList.remove('show');
+    }
+
+    function gerarPDFAtual() {
+      if (!currentDetailReq) return;
+      const req = currentDetailReq;
+      const isMaterial = currentDetailReq._tipo === 'material';
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: 'landscape' });
+
+      // Logo e cabeçalho
+      doc.setFillColor(11, 59, 92);
+      doc.rect(0, 0, 300, 30, 'F');
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(18);
+      doc.text('MACAÉ NAVEGAÇÃO', 14, 18);
+      doc.setFontSize(12);
+      doc.text('SISTEMA DE GESTÃO NAVAL - NAVCONTROL', 14, 26);
+      
+      doc.setTextColor(0, 0, 0);
+      doc.setFontSize(10);
+      doc.text(`NAV-${req.hash}`, 260, 15, { align: 'right' });
+      
+      // Informações da embarcação
+      doc.setFontSize(12);
+      doc.text(`Embarcação: ${req.vessel}`, 14, 40);
+      doc.text(`Data: ${req.date}`, 14, 48);
+      doc.text(`Status: ${req.status}`, 14, 56);
+
+      // Tabela de itens
+      const colunas = isMaterial ?
+        ['Descrição', 'Quantidade', 'Unidade', 'Observações', 'Separado'] :
+        ['Serviço', 'Horas', 'Prioridade', 'Observações', 'Concluído'];
+      
+      const linhas = (isMaterial ? req.itens : req.servicos).map(item => {
+        if (isMaterial) return [item.descricao, item.quantidade.toString(), item.unidade, item.obs, item.separado ? 'Sim' : 'Não'];
+        else return [item.descricao, item.horas.toString(), item.prioridade, item.obs, item.concluido ? 'Sim' : 'Não'];
+      });
+
+      doc.autoTable({
+        startY: 65,
+        head: [colunas],
+        body: linhas,
+        theme: 'grid',
+        headStyles: { fillColor: [11, 59, 92], textColor: 255 },
+        styles: { fontSize: 9 }
+      });
+
+      // Totais e aprovação
+      const finalY = doc.lastAutoTable.finalY + 10;
+      doc.setFontSize(10);
+      doc.text(`Total de itens: ${linhas.length}`, 14, finalY);
+      doc.text(`Hash de aprovação: ${gerarHash('APROV')}`, 14, finalY + 8);
+      doc.text(`Data do relatório: ${new Date().toLocaleDateString('pt-BR')}`, 14, finalY + 16);
+
+      window.open(doc.output('bloburl'), '_blank');
+    }
+
+    function gerarPDFExemplo() {
+      // Exemplo baseado no PDF fornecido
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: 'landscape' });
+
+      // Fundo azul no cabeçalho
+      doc.setFillColor(11, 59, 92);
+      doc.rect(0, 0, 300, 30, 'F');
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(18);
+      doc.text('MACAÉ NAVEGAÇÃO', 14, 18);
+      doc.setFontSize(12);
+      doc.text('SISTEMA DE GESTÃO NAVAL - NAVCONTROL', 14, 26);
+      
+      doc.setTextColor(0, 0, 0);
+      doc.setFontSize(10);
+      doc.text('NAV-4F0D2084', 260, 15, { align: 'right' });
+
+      // Dados da embarcação
+      doc.setFontSize(12);
+      doc.text('Embarcação: RS CORREGO DO OURO', 14, 40);
+      doc.text('Sigla: RS_CDO', 14, 48);
+      doc.text('Material: Aço', 14, 56);
+      doc.text('CC/CR: 1001 / R1001', 14, 64);
+      doc.text('Período: 24/01/2026 a 23/02/2026', 14, 72);
+
+      doc.setFontSize(14);
+      doc.text('REGISTRO DE MOVIMENTAÇÕES', 14, 85);
+
+      // Tabela exemplo
+      const colunas = ['Data', 'Fluido', 'Tipo Op.', 'Antes (L)', 'Mov. (L)', 'Após (L)', 'V. Unit.', 'Valor Total', 'Empresa'];
+      const linhas = [
+        ['10/02/2026', 'Água', 'Compra', '1000', '2000', '3000', '-', '-', 'Abastecimento'],
+        ['15/02/2026', 'Óleo', 'Compra', '3500', '5000', '8500', 'R$ 5,80', 'R$ 29.000,00', 'Petrobras'],
+        ['20/02/2026', 'Óleo', 'Compra', '8500', '3000', '11500', 'R$ 5,85', 'R$ 17.550,00', 'Vibra']
+      ];
+
+      doc.autoTable({
+        startY: 90,
+        head: [colunas],
+        body: linhas,
+        theme: 'grid',
+        headStyles: { fillColor: [11, 59, 92], textColor: 255 },
+        styles: { fontSize: 8 }
+      });
+
+      const finalY = doc.lastAutoTable.finalY + 10;
+      doc.setFontSize(10);
+      doc.text(`Total Óleo Abastecido: 8000 L`, 14, finalY);
+      doc.text(`Total Água Abastecida: 2000 L`, 14, finalY + 8);
+      doc.text(`Custo Total Óleo: R$ 46.550,00`, 14, finalY + 16);
+
+      window.open(doc.output('bloburl'), '_blank');
+    }
+
+    // ==================== EXPORTAÇÃO EXCEL ====================
+    function exportAllToExcel() {
+      const wb = XLSX.utils.book_new();
+
+      const matData = [['ID', 'Hash', 'Embarcação', 'Data', 'Status', 'Itens']];
+      materialRequests.forEach(r => matData.push([r.id, r.hash, r.vessel, r.date, r.status, r.itens?.length || 0]));
+      const wsMat = XLSX.utils.aoa_to_sheet(matData);
+      XLSX.utils.book_append_sheet(wb, wsMat, 'Materiais');
+
+      const servData = [['ID', 'Hash', 'Embarcação', 'Data', 'Status', 'Serviços']];
+      serviceRequests.forEach(r => servData.push([r.id, r.hash, r.vessel, r.date, r.status, r.servicos?.length || 0]));
+      const wsServ = XLSX.utils.aoa_to_sheet(servData);
+      XLSX.utils.book_append_sheet(wb, wsServ, 'Serviços');
+
+      XLSX.writeFile(wb, 'Macaé_Navegação_Requisições.xlsx');
+      toast('Arquivo Excel gerado!');
+    }
+
+    // ==================== BUSCA ====================
+    function handleSearch(query) {
+      if (!query || query.length < 2) {
+        document.getElementById('searchResults').classList.remove('show');
+        return;
+      }
+      const results = [];
+      [...materialRequests, ...serviceRequests].forEach(r => {
+        if (r.hash.includes(query.toUpperCase()) || r.vessel.toLowerCase().includes(query.toLowerCase())) {
+          results.push({ hash: r.hash, vessel: r.vessel, tipo: r.itens ? 'Material' : 'Serviço' });
+        }
+      });
+      const container = document.getElementById('searchResults');
+      if (results.length === 0) {
+        container.classList.remove('show');
+        return;
+      }
+      container.innerHTML = results.slice(0,5).map(r => `
+        <div class="search-result-item" onclick="buscarParaDetalhe('${r.hash}')">
+          <strong>${r.hash}</strong> (${r.tipo})<br><small>${r.vessel}</small>
+        </div>
+      `).join('');
+      container.classList.add('show');
+    }
+
+    function buscarParaDetalhe(hash) {
+      const mat = materialRequests.find(r => r.hash === hash);
+      if (mat) verDetalhe('material', mat.id);
+      const serv = serviceRequests.find(r => r.hash === hash);
+      if (serv) verDetalhe('service', serv.id);
+      document.getElementById('searchResults').classList.remove('show');
+      document.querySelector('.search-input').value = '';
+    }
+
+    // ==================== TOAST ====================
+    function toast(msg, tipo = 'success') {
+      const toast = document.createElement('div');
+      toast.className = 'toast';
+      toast.innerHTML = `<i class="fas fa-${tipo === 'error' ? 'exclamation-circle' : 'check-circle'}"></i> ${msg}`;
+      document.body.appendChild(toast);
+      setTimeout(() => toast.remove(), 3000);
+    }
+
+    // ==================== INICIALIZAÇÃO ====================
+    window.onload = function() {
+      document.getElementById('loginScreen').style.display = 'flex';
+      document.getElementById('appContainer').style.display = 'none';
+      loadFromStorage();
+    };
+  </script>
+</body>
+</html>
